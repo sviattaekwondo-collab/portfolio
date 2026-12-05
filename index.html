@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Телеграм-боты и сайты на заказ</title>
+<meta name="description" content="Делаю Телеграм-боты, сайты-визитки и мини-игры на заказ. Сначала обсуждаем задачу и цену, потом работаю.">
+<style>
+  :root {
+    --bg: #eef2f6; --surface: #ffffff; --ink: #0d1b2a; --muted: #566676;
+    --line: #d5dde6; --accent: #0f766e; --accent-ink: #ffffff; --star: #f59e0b;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1118; --surface: #121b25; --ink: #e6edf3; --muted: #93a4b5;
+      --line: #223040; --accent: #2dd4bf; --accent-ink: #062b27; --star: #fbbf24;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 4rem; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 var(--sans);
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .wrap { width: min(100% - 2.5rem, 58rem); margin-inline: auto; }
+  .mono { font-family: var(--mono); font-size: .8rem; letter-spacing: .04em; color: var(--muted); }
+
+  #setup { display: none; background: #b45309; color: #fff; padding: .6rem 1rem; text-align: center; font-size: .9rem; }
+
+  header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .8rem; }
+  .brand { font-weight: 700; text-decoration: none; }
+  nav { display: flex; gap: 1.25rem; font-size: .95rem; }
+  nav a { text-decoration: none; color: var(--muted); }
+  nav a:hover { color: var(--ink); }
+
+  .hero { padding-block: clamp(3rem, 9vw, 6.5rem) clamp(2.5rem, 6vw, 4rem); }
+  .hero h1 { margin: .6rem 0 1.2rem; font-size: clamp(2.2rem, 7vw, 4.2rem); line-height: 1.04; letter-spacing: -.03em; max-width: 14ch; }
+  .hero p { margin: 0 0 1.8rem; max-width: 36rem; color: var(--muted); font-size: 1.15rem; }
+  .btns { display: flex; flex-wrap: wrap; gap: .75rem; }
+  .btn { display: inline-block; padding: .85rem 1.5rem; border-radius: 10px; font: 600 1rem var(--sans); text-decoration: none; cursor: pointer; border: 2px solid var(--accent); background: var(--accent); color: var(--accent-ink); }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn:hover { filter: brightness(1.08); }
+  .btn[disabled] { opacity: .6; cursor: wait; }
+
+  section { padding-block: clamp(2.2rem, 6vw, 4rem); border-top: 1px solid var(--line); }
+  h2 { margin: .4rem 0 1.4rem; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -.02em; line-height: 1.15; }
+
+  .svc { display: grid; grid-template-columns: 1fr auto; gap: .3rem 2rem; padding-block: 1.3rem; border-bottom: 1px solid var(--line); }
+  .svc:first-of-type { border-top: 1px solid var(--line); }
+  .svc h3 { margin: 0; font-size: 1.25rem; }
+  .svc p { margin: 0; grid-column: 1; color: var(--muted); max-width: 40rem; }
+  .price { grid-row: 1 / span 2; grid-column: 2; align-self: center; font: 700 1.3rem var(--mono); color: var(--accent); white-space: nowrap; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-top: 2rem; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { counter-increment: s; color: var(--muted); font-size: .98rem; }
+  .steps li::before { content: counter(s, decimal-leading-zero); display: block; font: 700 .85rem var(--mono); color: var(--accent); margin-bottom: .25rem; }
+
+  .rating { display: flex; align-items: baseline; gap: .8rem; margin-bottom: 1.4rem; }
+  .rating b { font-size: 2.4rem; letter-spacing: -.03em; }
+  .stars-view { color: var(--line); letter-spacing: .1em; }
+  .stars-view .on { color: var(--star); }
+  .review { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: .8rem; }
+  .review .who { display: flex; justify-content: space-between; gap: 1rem; font-weight: 600; }
+  .review p { margin: .3rem 0 0; color: var(--muted); }
+  .empty { color: var(--muted); padding: 1.2rem; border: 1px dashed var(--line); border-radius: 12px; margin-bottom: 1.2rem; }
+
+  form { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: clamp(1rem, 3vw, 1.6rem); display: grid; gap: .9rem; }
+  label.f { display: grid; gap: .3rem; font-size: .92rem; color: var(--muted); }
+  input[type=text], textarea { width: 100%; font: 1rem var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .75rem .9rem; }
+  textarea { min-height: 7.5rem; resize: vertical; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .status { min-height: 1.4rem; font-size: .95rem; margin: 0; }
+  .status.ok { color: var(--accent); } .status.err { color: #c2410c; }
+  .note { font-size: .85rem; color: var(--muted); margin: 0; }
+
+  .stars { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; border: 0; padding: 0; margin: 0; }
+  .stars input { position: absolute; opacity: 0; }
+  .stars label { font-size: 2rem; line-height: 1; color: var(--line); cursor: pointer; }
+  .stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: var(--star); }
+  .stars input:focus-visible + label { outline: 3px solid var(--accent); border-radius: 4px; }
+
+  footer { border-top: 1px solid var(--line); padding-block: 1.6rem; color: var(--muted); font-size: .9rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; }
+  @media (max-width: 560px) { nav { display: none; } .svc { grid-template-columns: 1fr; } .price { grid-row: auto; grid-column: 1; margin-top: .3rem; } }
+</style>
+</head>
+<body>
+<div id="setup">Это шаблон. Впиши свой ник в блоке CONFIG в начале скрипта (внизу файла), и это сообщение пропадёт.</div>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top" id="brand">Имя</a>
+    <nav><a href="#services">Услуги</a><a href="#reviews">Отзывы</a><a href="#order">Заявка</a></nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <span class="mono">РАЗРАБОТКА НА ЗАКАЗ</span>
+    <h1>Телеграм-боты, сайты и мини-игры</h1>
+    <p>Делаю аккуратно, объясняю простыми словами и показываю результат по ходу работы. Сначала обсуждаем задачу и цену, потом начинаю.</p>
+    <div class="btns">
+      <a class="btn" id="tgBtn" href="#order" target="_blank" rel="noopener">Написать в Телеграм</a>
+      <a class="btn ghost" href="#order">Оставить заявку</a>
+    </div>
+  </div>
+
+  <section id="services"><div class="wrap">
+    <span class="mono">УСЛУГИ</span>
+    <h2>Что я делаю</h2>
+    <div class="svc"><h3>Телеграм-боты</h3><p>Бот для записи клиентов, приёма заявок и ответов на частые вопросы. Сам присылает вам уведомления.</p><div class="price" data-price="bots"></div></div>
+    <div class="svc"><h3>Сайты-визитки</h3><p>Страница о вашем деле: удобно с телефона, ваши услуги, контакты и кнопка связи.</p><div class="price" data-price="sites"></div></div>
+    <div class="svc"><h3>Мини-игры</h3><p>Простые игры в браузере: открываются по ссылке на телефоне и на компьютере.</p><div class="price" data-price="games"></div></div>
+    <ol class="steps">
+      <li>Вы пишете, что нужно сделать.</li>
+      <li>Обсуждаем детали и фиксируем цену и срок.</li>
+      <li>Я показываю результат по ходу работы.</li>
+      <li>Вы принимаете работу. Оплата частями по договорённости.</li>
+    </ol>
+  </div></section>
+
+  <section id="reviews"><div class="wrap">
+    <span class="mono">ОТЗЫВЫ</span>
+    <h2>Что говорят клиенты</h2>
+    <div id="summary"></div>
+    <div id="list"></div>
+
+    <form id="reviewForm" novalidate>
+      <strong>Оставить отзыв</strong>
+      <fieldset class="stars" aria-label="Оценка от 1 до 5">
+        <input type="radio" name="stars" id="s5" value="5"><label for="s5" title="5">★</label>
+        <input type="radio" name="stars" id="s4" value="4"><label for="s4" title="4">★</label>
+        <input type="radio" name="stars" id="s3" value="3"><label for="s3" title="3">★</label>
+        <input type="radio" name="stars" id="s2" value="2"><label for="s2" title="2">★</label>
+        <input type="radio" name="stars" id="s1" value="1"><label for="s1" title="1">★</label>
+      </fieldset>
+      <label class="f">Ваше имя<input type="text" name="name" maxlength="60" autocomplete="given-name"></label>
+      <label class="f">Отзыв<textarea name="message" maxlength="800"></textarea></label>
+      <div class="hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+      <button class="btn" type="submit">Отправить отзыв</button>
+      <p class="status" role="status" aria-live="polite"></p>
+      <p class="note">Отзывы появляются на сайте после проверки.</p>
+    </form>
+  </div></section>
+
+  <section id="order"><div class="wrap">
+    <span class="mono">ЗАЯВКА</span>
+    <h2>Опишите, что нужно сделать</h2>
+    <form id="orderForm" novalidate>
+      <label class="f">Ваше имя<input type="text" name="name" maxlength="60" autocomplete="given-name"></label>
+      <label class="f">Как с вами связаться (Телеграм, телефон или почта)<input type="text" name="contact" maxlength="100"></label>
+      <label class="f">Что нужно сделать<textarea name="message" maxlength="1000"></textarea></label>
+      <div class="hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+      <button class="btn" type="submit">Отправить заявку</button>
+      <p class="status" role="status" aria-live="polite"></p>
+      <p class="note">Контакты нужны только для того, чтобы вам ответить.</p>
+    </form>
+  </div></section>
+</main>
+
+<footer><div class="wrap"><span id="copy"></span><a id="tgLink" href="#order" target="_blank" rel="noopener">Телеграм</a></div></footer>
+
+<script>
+// ===== НАСТРОЙКИ: меняй только этот блок =====
+const CONFIG = {
+  name: "Святослав",                // как тебя называть на сайте
+  telegram: "Taeron67",       // ник в Телеграме без @
+  telefon: "+380995164225",                  // необязательно: телефон для заявок без Телеграма
+  email: "s8052148",                  // необязательно: почта для заявок без Телеграма
+  endpoint: "",               // необязательно: адрес прослойки (worker.js), тогда заявки придут тебе в Телеграм
+  currency: "$",
+  prices: { bots: 20, sites: 50, games: 80 }
+};
+// Сюда вставляй настоящие отзывы, только с согласия людей:
+// { name: "Имя клиента", stars: 5, text: "Текст отзыва" },
+const REVIEWS = [];
+// ============================================
+
+const $ = (s, r = document) => r.querySelector(s);
+const tgUrl = CONFIG.telegram && CONFIG.telegram !== "Taeron67" ? "https://t.me/" + CONFIG.telegram : "";
+
+document.title = CONFIG.name + ": Телеграм-боты и сайты на заказ";
+$("#brand").textContent = CONFIG.name;
+$("#copy").textContent = "© " + new Date().getFullYear() + " " + CONFIG.name;
+if (tgUrl) { $("#tgBtn").href = tgUrl; $("#tgLink").href = tgUrl; $("#tgLink").textContent = "Телеграм @" + CONFIG.telegram; }
+else { $("#setup").style.display = "block"; }
+document.querySelectorAll("[data-price]").forEach(el => { el.textContent = "от " + CONFIG.prices[el.dataset.price] + " " + CONFIG.currency; });
+
+function starsView(n) {
+  const s = document.createElement("span");
+  s.className = "stars-view";
+  s.setAttribute("aria-label", "Оценка " + n + " из 5");
+  for (let i = 1; i <= 5; i++) {
+    const c = document.createElement("span");
+    c.textContent = "★";
+    if (i <= n) c.className = "on";
+    s.appendChild(c);
+  }
+  return s;
+}
+
+function plural(n) {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? "отзыв" : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? "отзыва" : "отзывов";
+}
+
+function renderReviews() {
+  const list = $("#list"), sum = $("#summary");
+  list.textContent = ""; sum.textContent = "";
+  if (!REVIEWS.length) {
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = "Отзывов пока нет. Станьте первым: после проверки ваш отзыв появится здесь.";
+    list.appendChild(e);
+    return;
+  }
+  const avg = REVIEWS.reduce((a, r) => a + r.stars, 0) / REVIEWS.length;
+  const box = document.createElement("div");
+  box.className = "rating";
+  const b = document.createElement("b"); b.textContent = avg.toFixed(1).replace(".", ",");
+  const m = document.createElement("span"); m.className = "mono"; m.textContent = REVIEWS.length + " " + plural(REVIEWS.length);
+  box.append(b, starsView(Math.round(avg)), m);
+  sum.appendChild(box);
+  REVIEWS.forEach(r => {
+    const card = document.createElement("div"); card.className = "review";
+    const who = document.createElement("div"); who.className = "who";
+    const nm = document.createElement("span"); nm.textContent = r.name;
+    who.append(nm, starsView(r.stars));
+    const p = document.createElement("p"); p.textContent = r.text;
+    card.append(who, p);
+    list.appendChild(card);
+  });
+}
+renderReviews();
+
+// Отправка: прослойка в Телеграм, иначе почта, иначе открыть Телеграм с готовым текстом
+async function deliver(data) {
+  const isReview = data.type === "review";
+  const text = [isReview ? "Отзыв, оценка " + data.stars + "/5" : "Заявка с сайта",
+    "Имя: " + (data.name || "-"), data.contact ? "Контакт: " + data.contact : "", data.message].filter(Boolean).join("\n");
+  if (CONFIG.endpoint) {
+    const r = await fetch(CONFIG.endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    if (!r.ok) throw new Error("http " + r.status);
+    return "Спасибо! Сообщение отправлено.";
+  }
+  if (CONFIG.email) {
+    location.href = "mailto:" + CONFIG.email + "?subject=" + encodeURIComponent(isReview ? "Отзыв с сайта" : "Заявка с сайта") + "&body=" + encodeURIComponent(text);
+    return "Открылось письмо: нажмите «Отправить» в почте.";
+  }
+  if (tgUrl) {
+    window.open(tgUrl + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+    return "Открылся Телеграм с готовым текстом: нажмите «Отправить».";
+  }
+  throw new Error("no channel");
+}
+
+function wire(form, type) {
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const st = $(".status", form), btn = $("button[type=submit]", form);
+    const f = new FormData(form);
+    if (f.get("website")) return;                       // ловушка для роботов
+    const data = { type, name: (f.get("name") || "").trim(), contact: (f.get("contact") || "").trim(), message: (f.get("message") || "").trim() };
+    if (type === "review") data.stars = Number(f.get("stars") || 0);
+    st.className = "status";
+    if (data.message.length < 5) { st.textContent = "Напишите хотя бы пару слов."; st.classList.add("err"); return; }
+    if (type === "order" && !data.contact) { st.textContent = "Укажите, как с вами связаться."; st.classList.add("err"); return; }
+    if (type === "review" && !data.stars) { st.textContent = "Поставьте оценку от 1 до 5 звёзд."; st.classList.add("err"); return; }
+    btn.disabled = true; st.textContent = "Отправляю…";
+    try {
+      st.textContent = await deliver(data);
+      st.classList.add("ok");
+      form.reset();
+    } catch (e) {
+      st.textContent = "Не получилось отправить." + (tgUrl ? " Напишите мне в Телеграм: @" + CONFIG.telegram : "");
+      st.classList.add("err");
+    }
+    btn.disabled = false;
+  });
+}
+wire($("#orderForm"), "order");
+wire($("#reviewForm"), "review");
+</script>
+</body>
+</html>
